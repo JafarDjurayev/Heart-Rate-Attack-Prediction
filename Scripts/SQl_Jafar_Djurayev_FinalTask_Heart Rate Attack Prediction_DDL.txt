@@ -1,0 +1,518 @@
+-----Database Creation
+CREATE DATABASE heart_rate_attack_prediction;
+
+----Schema creation
+CREATE SCHEMA heart_rate_attack_prediction_data;
+
+-----Initial Patients table creation
+
+CREATE TABLE heart_rate_attack_prediction_data.patients (
+    patient_id VARCHAR(50),
+    age INTEGER,
+    sex VARCHAR(10),
+    cholesterol SMALLINT,
+    blood_pressure VARCHAR(255),
+    heart_rate SMALLINT,
+    diabetes BOOLEAN,
+    family_history BOOLEAN,
+    smoking BOOLEAN,
+    obesity BOOLEAN,
+    alcohol_consumption BOOLEAN,
+    exercise_hours_per_week FLOAT,
+    diet TEXT,
+    previous_heart_problems BOOLEAN,
+    medication_use BOOLEAN,
+    stress_level SMALLINT,
+    sedentary_hours_per_day FLOAT,
+    income INTEGER,
+    bmi FLOAT,
+    triglycerides SMALLINT,
+    physical_activity_days_per_week SMALLINT,
+    sleep_hours_per_day SMALLINT,
+    country VARCHAR(50),
+    continent VARCHAR(50),
+    hemisphere VARCHAR(50),
+    heart_attack_risk BOOLEAN
+);
+
+
+----Hemisphere table
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.hemisphere (
+    hemisphere_id SERIAL PRIMARY KEY,
+    hemisphere_name VARCHAR(50) NOT NULL,
+);
+
+
+-- Create the continent table
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.continent (
+    continent_id SERIAL PRIMARY KEY,
+    continent_name VARCHAR(50) NOT NULL,
+    hemisphere_id SERAL 
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.continent
+ADD CONSTRAINT fk_hemisphere_id FOREIGN KEY (hemisphere_id) REFERENCES heart_rate_attack_prediction_data.hemisphere(hemisphere_id);
+
+
+---Creating table country
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.country
+(
+    country_id SERIAL PRIMARY KEY,
+    country_name VARCHAR(50),
+    continent_id SERIAL
+);
+
+-- Add constraints to enforce NOT NULL for country_name column
+ALTER TABLE heart_rate_attack_prediction_data.country
+ALTER COLUMN country_name SET NOT NULL;
+-- Add foreign key to continent table
+ALTER TABLE heart_rate_attack_prediction_data.country
+ADD CONSTRAINT fk_continent_id FOREIGN KEY (continent_id) REFERENCES heart_rate_attack_prediction_data.continent(continent_id);
+
+
+
+
+
+
+--Table Patient script
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.patient
+(
+    patient_id character varying(50) COLLATE pg_catalog."default" NOT NULL,
+    country_id INTEGER, 
+    income integer NOT NULL DEFAULT 0,
+    sex character varying(10) COLLATE pg_catalog."default" NOT NULL,
+    age smallint NOT NULL,
+    diabetes boolean DEFAULT false, 
+    family_history boolean DEFAULT false, 
+    smoking boolean DEFAULT false, 
+    obesity boolean DEFAULT false, 
+    alcohol_consumption boolean DEFAULT false, 
+    bmi double precision NOT NULL DEFAULT 0.0, 
+    medication_use boolean DEFAULT false 
+);
+
+-- Add CHECK constraint for age
+ALTER TABLE heart_rate_attack_prediction_data.patient
+ADD CONSTRAINT patient_age_check CHECK (age >= 0 AND age <= 90);
+
+-- Add CHECK constraint for bmi
+ALTER TABLE heart_rate_attack_prediction_data.patient
+ADD CONSTRAINT patient_bmi_check CHECK (bmi >= 0::double precision);
+---Foreign key for country_id
+ALTER TABLE heart_rate_attack_prediction_data.patient
+ADD CONSTRAINT fk_country_id FOREIGN KEY (country_id) REFERENCES heart_rate_attack_prediction_data.country(country_id);
+
+ALTER TABLE heart_rate_attack_prediction_data.patient
+ADD CONSTRAINT unique_patient_id UNIQUE (patient_id);
+
+
+----Table heart_attack_risk
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.heart_attack_risk (
+    heart_attack_risk_id SERIAL PRIMARY KEY,
+    risk_level BOOLEAN, 
+    patient_id VARCHAR(50) NOT NULL
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.heart_attack_risk
+ADD CONSTRAINT risk_level_check CHECK (risk_level IN (true, false));
+
+ALTER TABLE heart_rate_attack_prediction_data.heart_attack_risk
+ADD CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+
+-----heart history table
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.heart_history (
+    heart_history_id SERIAL PRIMARY KEY,
+    heart_rate SMALLINT,
+	previous_heart_problems BOOLEAN ,
+    patient_id VARCHAR(50) NOT NULL
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.heart_history
+ADD CONSTRAINT heart_rate_check CHECK (heart_rate >= 0 AND heart_rate <= 110);
+
+ALTER TABLE heart_rate_attack_prediction_data.heart_history
+ADD CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+ALTER TABLE heart_rate_attack_prediction_data.heart_history
+ADD COLUMN heart_history_date DATE;
+
+UPDATE heart_rate_attack_prediction_data.heart_history
+SET heart_history_date = '2024-04-18'; -- Replace '2024-04-18' with your desired date
+
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.stress (
+    stress_id SERIAL PRIMARY KEY,
+    stress_level SMALLINT,
+    patient_id VARCHAR(50) NOT NULL
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.stress
+ADD CONSTRAINT stress_level_check CHECK (stress_level >= 0 AND stress_level <= 10);
+
+ALTER TABLE heart_rate_attack_prediction_data.stress
+ADD CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+
+
+----diet table
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.diet (
+    diet_id SERIAL PRIMARY KEY,
+    patient_id VARCHAR(50) NOT NULL,
+    diet_level TEXT
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.diet
+ADD  CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+ALTER TABLE heart_rate_attack_prediction_data.diet
+ADD CONSTRAINT diet_level_check CHECK (diet_level IN ('Average', 'Healthy', 'Unhealthy'));
+
+
+----blood measurements table
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.blood_measurements (
+        blood_id SERIAL PRIMARY KEY,
+	blood_pressure VARCHAR(255),
+	cholesterol SMALLINT,
+	triglycerides SMALLINT,
+        patient_id VARCHAR(50) NOT NULL
+ 
+);
+
+
+ALTER TABLE heart_rate_attack_prediction_data.blood_measurements
+ADD CONSTRAINT triglycerides_check CHECK (triglycerides >= 0 AND triglycerides <= 798);
+
+ALTER TABLE heart_rate_attack_prediction_data.blood_measurements
+ADD CONSTRAINT cholesterol_check CHECK (cholesterol >= 0 AND cholesterol <= 399);
+
+ALTER TABLE heart_rate_attack_prediction_data.blood_measurements
+ADD CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+
+
+---activity table
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.activity(
+        activity_id SERIAL PRIMARY KEY,
+	exercise_hours_per_week FLOAT ,
+	sedentary_hours_per_day FLOAT,
+	physical_activity_days_per_week smallint,
+	sleep_hours_per_day smallint
+);
+
+
+ALTER TABLE heart_rate_attack_prediction_data.activity
+ADD CONSTRAINT exercise_hours_per_week_check CHECK (exercise_hours_per_week >= 0);
+
+ALTER TABLE heart_rate_attack_prediction_data.activity
+ADD CONSTRAINT sedentary_hours_per_day_check CHECK (sedentary_hours_per_day >= 0);
+
+ALTER TABLE heart_rate_attack_prediction_data.activity
+ADD CONSTRAINT physical_activity_days_per_week_check CHECK (physical_activity_days_per_week >= 0 AND physical_activity_days_per_week <= 7);
+
+ALTER TABLE heart_rate_attack_prediction_data.activity
+ADD CONSTRAINT sleep_hours_per_day_check CHECK (sleep_hours_per_day >= 0 AND sleep_hours_per_day <= 10);
+
+
+
+
+----patient activity table
+
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data.patient_activity (
+        patient_activity_id SERIAL PRIMARY KEY,
+	activity_id SERIAL,
+	patient_id VARCHAR(50) NOT NULL
+	
+);
+
+ALTER TABLE heart_rate_attack_prediction_data.patient_activity
+ADD CONSTRAINT fk_patient_id FOREIGN KEY (patient_id) REFERENCES heart_rate_attack_prediction_data.patient(patient_id);
+
+ALTER TABLE heart_rate_attack_prediction_data.patient_activity
+ADD CONSTRAINT fk_activity_id FOREIGN KEY (activity_id) REFERENCES heart_rate_attack_prediction_data.activity(activity_id);
+
+
+
+
+
+-- Creating a view to analyze heart rate data for the recent quarter
+CREATE OR REPLACE VIEW heart_rate_attack_prediction_data.recent_quarter_analytics AS
+SELECT
+    EXTRACT(YEAR FROM heart_history_date) AS year, -- Extract the year from the heart_history_date column
+    EXTRACT(QUARTER FROM heart_history_date) AS quarter, -- Extract the quarter from the heart_history_date column
+    AVG(heart_rate) AS avg_heart_rate, -- Calculate the average heart rate
+    SUM(CASE WHEN previous_heart_problems THEN 1 ELSE 0 END) AS patients_with_previous_problems, -- Count patients with previous heart problems
+    COUNT(DISTINCT patient_id) AS total_unique_patients -- Count total unique patients
+FROM
+    heart_rate_attack_prediction_data.heart_history
+WHERE
+    heart_history_date >= DATE_TRUNC('quarter', CURRENT_DATE) -- Filter data for the current quarter
+    AND heart_history_date <= CURRENT_DATE
+GROUP BY
+    year, quarter;
+
+
+-- Querying the view to see the analytics for the recent quarter
+SELECT * FROM heart_rate_attack_prediction_data.recent_quarter_analytics;
+
+
+
+-- Creating a function to update heart history records
+CREATE OR REPLACE FUNCTION heart_rate_attack_prediction_data.update_heart_history(
+    in_heart_history_id INT, -- Input parameter: heart history ID to update
+    in_column_name TEXT, -- Input parameter: name of the column to update
+    in_new_value ANYELEMENT -- Input parameter: new value for the specified column
+)
+RETURNS VOID AS
+$$
+BEGIN
+    -- Dynamically construct and execute an SQL update statement
+    EXECUTE format('
+        UPDATE heart_rate_attack_prediction_data.heart_history
+        SET %I = $1
+        WHERE heart_history_id = $2', in_column_name)
+    USING in_new_value, in_heart_history_id; -- Provide values for the placeholders ($1, $2)
+    
+    -- Raise a notice confirming the update
+    RAISE NOTICE 'Heart history with ID % has been updated. Column % set to %',
+                 in_heart_history_id, in_column_name, in_new_value;
+END;
+$$
+LANGUAGE plpgsql;
+
+
+-- Example usage of the function to update a heart history record
+SELECT heart_rate_attack_prediction_data.update_heart_history(12, 'heart_rate', 70);
+
+-- Example query to verify that the function changed the data
+SELECT * FROM heart_rate_attack_prediction_data.heart_history WHERE heart_history_id = 12;
+
+
+
+
+
+-------DENORMALIZED chapter begins here:
+
+-----Denormalized schema creation
+
+CREATE SCHEMA heart_rate_attack_prediction_data_denormalized;
+
+
+---Patient_Health table creation
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.patient_health (
+    stress_level SMALLINT,
+    heart_rate SMALLINT,
+    blood_pressure VARCHAR(255),
+    exercise_hours_per_week FLOAT,
+    sedentary_hours_per_day FLOAT,
+    physical_activity_days_per_week SMALLINT,
+    sleep_hours_per_day SMALLINT,
+    patient_id VARCHAR(50),
+    heart_history_date DATE,
+    diet_id SERIAL,
+    heart_history_id SERIAL,
+    cholesterol SMALLINT,
+    triglycerides SMALLINT,
+    bmi FLOAT,
+    region_id SERIAL,
+    heart_attack_risk_id SERIAL
+);
+
+
+---Patient table creation 
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.Patient (
+    patient_id VARCHAR(50) PRIMARY KEY,
+    income INTEGER,
+    sex VARCHAR(10),
+    age INTEGER,
+    diabetes BOOLEAN,
+    family_history BOOLEAN,
+    smoking BOOLEAN,
+    obesity BOOLEAN,
+    medication_use BOOLEAN,
+    alcohol_consumption BOOLEAN
+);
+
+
+----Region table creation
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.region (
+    region_id SERIAL PRIMARY KEY,
+    country_name VARCHAR(50),
+    continent_name VARCHAR(50),
+    hemisphere_name VARCHAR(50)
+);
+
+
+
+----Diet table creation
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.diet (
+    diet_id SERIAL PRIMARY KEY,
+    diet_level TEXT
+);
+
+
+
+----Heart_History table creation
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.heart_history (
+    heart_history_id SERIAL PRIMARY KEY,
+    previous_heart_problems BOOLEAN
+);
+
+
+---Heart_Attack_Risk table creation
+
+CREATE TABLE IF NOT EXISTS heart_rate_attack_prediction_data_denormalized.heart_attack_risk (
+    heart_attack_risk_id SERIAL PRIMARY KEY,
+    risk_level BOOLEAN
+);
+
+
+
+
+---adding constraints for Patient_Health
+-- Add foreign key for patient_id
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT fk_patient_id
+FOREIGN KEY (patient_id)
+REFERENCES heart_rate_attack_prediction_data_denormalized.patient(patient_id);
+
+-- Add foreign key for diet_id
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT fk_diet_id
+FOREIGN KEY (diet_id)
+REFERENCES heart_rate_attack_prediction_data_denormalized.diet(diet_id);
+
+-- Add foreign key for heart_history_id (assuming the correct column name is heart_history_id)
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT fk_heart_history_id
+FOREIGN KEY (heart_history_id)
+REFERENCES heart_rate_attack_prediction_data_denormalized.heart_history(heart_history_id);
+
+-- Add foreign key for region_id
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT fk_region_id
+FOREIGN KEY (region_id)
+REFERENCES heart_rate_attack_prediction_data_denormalized.region(region_id);
+
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT fk_heart_attack_risk_id
+FOREIGN KEY (heart_attack_risk_id)
+REFERENCES heart_rate_attack_prediction_data_denormalized.heart_attack_risk(heart_attack_risk_id);
+
+
+----denormalized Constraints
+
+-- Add CHECK constraint for risk_level 
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.heart_attack_risk
+ADD CONSTRAINT risk_level_check CHECK (risk_level IN (true, false));
+
+-- Add CHECK constraint for age
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient
+ADD CONSTRAINT patient_age_check CHECK (age >= 0 AND age <= 90);
+
+-- Add CHECK constraint for bmi
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT patient_bmi_check CHECK (bmi >= 0);
+
+
+-- Add unique constraint for patient_id
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient
+ADD CONSTRAINT unique_patient_id UNIQUE (patient_id);
+
+-- Modify country_name column to be NOT NULL
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.region
+ALTER COLUMN country_name SET NOT NULL;
+
+-- Add CHECK constraint for heart_rate in heart_history 
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT heart_rate_check CHECK (heart_rate >= 0 AND heart_rate <= 110);
+
+-- Add CHECK constraint for stress_level in stress 
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT stress_level_check CHECK (stress_level >= 0 AND stress_level <= 10);
+
+-- Add CHECK constraint for diet_level in diet table
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.diet
+ADD CONSTRAINT diet_level_check CHECK (diet_level IN ('Average', 'Healthy', 'Unhealthy'));
+
+-- Add CHECK constraint for triglycerides in blood_measurements table
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT triglycerides_check CHECK (triglycerides >= 0 AND triglycerides <= 798);
+
+-- Add CHECK constraint for cholesterol in blood_measurements 
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT cholesterol_check CHECK (cholesterol >= 0 AND cholesterol <= 399);
+
+-- Add CHECK constraints for activity 
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT exercise_hours_per_week_check CHECK (exercise_hours_per_week >= 0);
+
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT sedentary_hours_per_day_check CHECK (sedentary_hours_per_day >= 0);
+
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT physical_activity_days_per_week_check CHECK (physical_activity_days_per_week >= 0 AND physical_activity_days_per_week <= 7);
+
+ALTER TABLE heart_rate_attack_prediction_data_denormalized.patient_health
+ADD CONSTRAINT sleep_hours_per_day_check CHECK (sleep_hours_per_day >= 0 AND sleep_hours_per_day <= 10);
+
+
+
+
+----Creating read-only manager role
+
+-- Step 1: Create a new role/user for the manager
+CREATE ROLE manager_role LOGIN PASSWORD 'heart_rate';
+
+-- Step 2: Grant SELECT permissions on specific tables
+GRANT SELECT ON heart_rate_attack_prediction_data.patients TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.patient TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.country TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.continent TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.hemisphere TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.diet TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.stress TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.blood_measurements TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.heart_attack_risk TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.heart_history TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.activity TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data.patient_activity TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.diet TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.heart_attack_risk TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.heart_history TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.patient TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.patient_health TO manager_role;
+GRANT SELECT ON heart_rate_attack_prediction_data_denormalized.region TO manager_role;
+-- Grant SELECT on other tables as needed
+
+-- Step 3: Grant login privileges
+ALTER ROLE manager_role LOGIN;
+
+-- Step 4: Disable modification permissions
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA heart_rate_attack_prediction_data FROM manager_role;
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA heart_rate_attack_prediction_data_denormalized FROM manager_role;
+
+
+
+----Manager Role access examples
+
+----Log in:    psql -d heart_rate_attack_prediction -U manager_role -W   
+
+----Password: heart_rate
+
+----Example to select data: SELECT * FROM heart_rate_attack_prediction_data.patient; 
+
+----Quit: \q
+

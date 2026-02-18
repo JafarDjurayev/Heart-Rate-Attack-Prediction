@@ -1,0 +1,296 @@
+-----DATA inserttion to databse from dataset
+
+COPY heart_rate_attack_prediction_data.patients (
+    patient_id,
+    age,
+    sex,
+    cholesterol,
+    blood_pressure,
+    heart_rate,
+    diabetes,
+    family_history,
+    smoking,
+    obesity,
+    alcohol_consumption,
+    exercise_hours_per_week,
+    diet,
+    previous_heart_problems,
+    medication_use,
+    stress_level,
+    sedentary_hours_per_day,
+    income,
+    bmi,
+    triglycerides,
+    physical_activity_days_per_week,
+    sleep_hours_per_day,
+    country,
+    continent,
+    hemisphere,
+    heart_attack_risk
+) 
+FROM 'D:\heart_attack_prediction_dataset.csv' 
+DELIMITER ',' 
+CSV HEADER;
+
+
+-- Inserting data into the Hemisphere table
+INSERT INTO heart_rate_attack_prediction_data.hemisphere (hemisphere_name)
+SELECT 
+    hemisphere
+FROM heart_rate_attack_prediction_data.patients
+WHERE hemisphere NOT IN (SELECT hemisphere_name FROM heart_rate_attack_prediction_data.hemisphere);
+
+-- Inserting data into the Continent table
+INSERT INTO heart_rate_attack_prediction_data.continent (continent_name)
+SELECT 
+    continent
+FROM heart_rate_attack_prediction_data.patients
+WHERE continent NOT IN (SELECT continent_name FROM heart_rate_attack_prediction_data.continent);
+
+
+-- Inserting data into the Country table
+INSERT INTO heart_rate_attack_prediction_data.country (country_name)
+SELECT 
+    country
+FROM heart_rate_attack_prediction_data.patients
+WHERE country NOT IN (SELECT country_name FROM heart_rate_attack_prediction_data.country);
+
+
+
+
+
+-- Inserting data into the Patient table
+INSERT INTO heart_rate_attack_prediction_data.patient (patient_id, income, sex, age, diabetes, family_history, smoking, obesity, alcohol_consumption, bmi, medication_use)
+SELECT DISTINCT
+    patient_id,
+    income,
+    sex,
+    age,
+    diabetes,
+    family_history,
+    smoking,
+    obesity,
+    alcohol_consumption,
+    bmi,
+    medication_use
+FROM heart_rate_attack_prediction_data.patients
+WHERE patient_id NOT IN (SELECT patient_id FROM heart_rate_attack_prediction_data.patient);
+
+-- Inserting data into the Heart Attack Risk table
+INSERT INTO heart_rate_attack_prediction_data.heart_attack_risk (risk_level, patient_id)
+SELECT DISTINCT
+    heart_attack_risk,
+    patient_id
+FROM heart_rate_attack_prediction_data.patients
+WHERE (heart_attack_risk, patient_id) NOT IN (SELECT risk_level, patient_id FROM heart_rate_attack_prediction_data.heart_attack_risk);
+
+-- Inserting data into the Heart History table
+INSERT INTO heart_rate_attack_prediction_data.heart_history (heart_rate, previous_heart_problems, patient_id)
+SELECT DISTINCT
+    heart_rate,
+    previous_heart_problems,
+    patient_id
+FROM heart_rate_attack_prediction_data.patients
+WHERE (heart_rate, previous_heart_problems, patient_id) NOT IN (SELECT heart_rate, previous_heart_problems, patient_id FROM heart_rate_attack_prediction_data.heart_history);
+
+-- Inserting data into the Stress table
+INSERT INTO heart_rate_attack_prediction_data.stress (stress_level, patient_id)
+SELECT DISTINCT
+    stress_level,
+    patient_id
+FROM heart_rate_attack_prediction_data.patients
+WHERE (stress_level, patient_id) NOT IN (SELECT stress_level, patient_id FROM heart_rate_attack_prediction_data.stress);
+
+-- Inserting data into the Diet table
+INSERT INTO heart_rate_attack_prediction_data.diet (patient_id, diet_level)
+SELECT DISTINCT
+    patient_id,
+    diet_level
+FROM heart_rate_attack_prediction_data.patients
+WHERE (patient_id, diet_level) NOT IN (SELECT patient_id, diet_level FROM heart_rate_attack_prediction_data.diet);
+
+-- Inserting data into the Blood Measurements table
+INSERT INTO heart_rate_attack_prediction_data.blood_measurements (blood_pressure, cholesterol, triglycerides, patient_id)
+SELECT DISTINCT
+    blood_pressure,
+    cholesterol,
+    triglycerides,
+    patient_id
+FROM heart_rate_attack_prediction_data.patients
+WHERE (blood_pressure, cholesterol, triglycerides, patient_id) NOT IN (SELECT blood_pressure, cholesterol, triglycerides, patient_id FROM heart_rate_attack_prediction_data.blood_measurements);
+
+-- Inserting data into the Activity table
+INSERT INTO heart_rate_attack_prediction_data.activity (exercise_hours_per_week, sedentary_hours_per_day, physical_activity_days_per_week, sleep_hours_per_day)
+SELECT DISTINCT
+    exercise_hours_per_week,
+    sedentary_hours_per_day,
+    physical_activity_days_per_week,
+    sleep_hours_per_day
+FROM heart_rate_attack_prediction_data.patients
+WHERE (exercise_hours_per_week, sedentary_hours_per_day, physical_activity_days_per_week, sleep_hours_per_day) NOT IN (SELECT exercise_hours_per_week, sedentary_hours_per_day, physical_activity_days_per_week, sleep_hours_per_day FROM heart_rate_attack_prediction_data.activity);
+
+-- Inserting data into the Patient Activity table
+INSERT INTO heart_rate_attack_prediction_data.patient_activity (patient_id)
+SELECT DISTINCT
+    patient_id
+FROM heart_rate_attack_prediction_data.patients
+WHERE patient_id NOT IN (SELECT patient_id FROM heart_rate_attack_prediction_data.patient_activity);
+
+
+
+------DENORMALIZED part
+
+-- Inserting data into the Patient table in the denormalized part
+INSERT INTO heart_rate_attack_prediction_data_denormalized.patient (patient_id, income, sex, age, diabetes, family_history, smoking, obesity, medication_use, alcohol_consumption)
+SELECT DISTINCT
+    patient_id,
+    income,
+    sex,
+    age,
+    diabetes,
+    family_history,
+    smoking,
+    obesity,
+    medication_use,
+    alcohol_consumption
+FROM heart_rate_attack_prediction_data.patient
+WHERE patient_id NOT IN (SELECT patient_id FROM heart_rate_attack_prediction_data_denormalized.patient);
+
+-- Inserting data into the Diet table in the denormalized part
+INSERT INTO heart_rate_attack_prediction_data_denormalized.diet (diet_id, diet_level)
+SELECT DISTINCT
+    diet_id,
+    diet_level
+FROM heart_rate_attack_prediction_data.diet
+WHERE (diet_id, diet_level) NOT IN (SELECT diet_id, diet_level FROM heart_rate_attack_prediction_data_denormalized.diet);
+
+-- Inserting data into the Heart Attack Risk table in the denormalized part
+INSERT INTO heart_rate_attack_prediction_data_denormalized.heart_attack_risk (heart_attack_risk_id, risk_level)
+SELECT DISTINCT
+    heart_attack_risk_id,
+    risk_level
+FROM heart_rate_attack_prediction_data.heart_attack_risk
+WHERE (heart_attack_risk_id, risk_level) NOT IN (SELECT heart_attack_risk_id, risk_level FROM heart_rate_attack_prediction_data_denormalized.heart_attack_risk);
+
+-- Inserting data into the Heart History table in the denormalized part
+INSERT INTO heart_rate_attack_prediction_data_denormalized.heart_history (heart_history_id, previous_heart_problems)
+SELECT DISTINCT
+    heart_history_id,
+    previous_heart_problems
+FROM heart_rate_attack_prediction_data.heart_history
+WHERE (heart_history_id, previous_heart_problems) NOT IN (SELECT heart_history_id, previous_heart_problems FROM heart_rate_attack_prediction_data_denormalized.heart_history);
+
+-- Inserting data into the Patient Health table in the denormalized part
+INSERT INTO heart_rate_attack_prediction_data_denormalized.patient_health (diet_id, heart_attack_risk_id, heart_history_id, stress_level, heart_rate, blood_pressure, exercise_hours_per_week, sedentary_hours_per_day, physical_activity_days_per_week, sleep_hours_per_day, patient_id, heart_history_date, cholesterol, triglycerides, bmi)
+SELECT DISTINCT
+    ph.diet_id,
+    ph.heart_attack_risk_id,
+    ph.heart_history_id,
+    ph.stress_level,
+    ph.heart_rate,
+    ph.blood_pressure,
+    ph.exercise_hours_per_week,
+    ph.sedentary_hours_per_day,
+    ph.physical_activity_days_per_week,
+    ph.sleep_hours_per_day,
+    ph.patient_id,
+    ph.heart_history_date,
+    ph.cholesterol,
+    ph.triglycerides,
+    ph.bmi
+FROM (
+    SELECT
+        d.diet_id,
+        har.heart_attack_risk_id,
+        hh.heart_history_id,
+        s.stress_level,
+        hh.heart_rate,
+        bm.blood_pressure,
+        a.exercise_hours_per_week,
+        a.sedentary_hours_per_day,
+        a.physical_activity_days_per_week,
+        a.sleep_hours_per_day,
+        p.patient_id,
+        hh.heart_history_date,
+        bm.cholesterol,
+        bm.triglycerides,
+        p.bmi
+    FROM
+        heart_rate_attack_prediction_data.stress s
+    JOIN
+        heart_rate_attack_prediction_data.heart_history hh ON s.patient_id = hh.patient_id
+    JOIN
+        heart_rate_attack_prediction_data.blood_measurements bm ON s.patient_id = bm.patient_id
+    JOIN
+        heart_rate_attack_prediction_data.patient_activity pa ON s.patient_id = pa.patient_id
+    JOIN
+        heart_rate_attack_prediction_data.activity a ON pa.activity_id = a.activity_id
+    JOIN
+        heart_rate_attack_prediction_data.patient p ON s.patient_id = p.patient_id
+    JOIN
+        heart_rate_attack_prediction_data.diet d ON s.patient_id = d.patient_id
+    JOIN
+        heart_rate_attack_prediction_data.heart_attack_risk har ON s.patient_id = har.patient_id
+) AS ph
+WHERE (ph.diet_id, ph.heart_attack_risk_id, ph.heart_history_id, ph.stress_level, ph.heart_rate, ph.blood_pressure, ph.exercise_hours_per_week, ph.sedentary_hours_per_day, ph.physical_activity_days_per_week, ph.sleep_hours_per_day, ph.patient_id, ph.heart_history_date, ph.cholesterol, ph.triglycerides, ph.bmi) NOT IN (SELECT diet_id, heart_attack_risk_id, heart_history_id, stress_level, heart_rate, blood_pressure, exercise_hours_per_week, sedentary_hours_per_day, physical_activity_days_per_week, sleep_hours_per_day, patient_id, heart_history_date, cholesterol, triglycerides, bmi FROM heart_rate_attack_prediction_data_denormalized.patient_health);
+
+
+
+
+
+
+----SQL query for 1st business-relevant question 1:  Does the level of physical activity (exercise hours per week, sedentary hours per day) correlate with heart health indicators such as heart rate and cholesterol levels ?
+
+SELECT 
+    patient_id,
+    exercise_hours_per_week,
+    sedentary_hours_per_day,
+    ROUND(AVG(heart_rate) OVER (PARTITION BY exercise_hours_per_week, sedentary_hours_per_day), 2) AS avg_heart_rate,
+    ROUND(AVG(cholesterol) OVER (PARTITION BY exercise_hours_per_week, sedentary_hours_per_day), 2) AS avg_cholesterol
+FROM 
+    heart_rate_attack_prediction_data_denormalized.patient_health;
+
+
+
+
+
+
+
+
+----SQL query for 2nd business-relevant question 2: Do age and gender play significant roles in determining heart health indicators such as heart rate and cholesterol levels ?
+
+SELECT 
+    sex,
+    age,
+    ROUND(AVG(heart_rate) OVER (PARTITION BY sex ORDER BY age), 2) AS avg_heart_rate_by_age,
+    ROUND(AVG(cholesterol) OVER (PARTITION BY sex ORDER BY age), 2) AS avg_cholesterol_by_age
+FROM 
+    heart_rate_attack_prediction_data_denormalized.patient_health
+JOIN 
+    heart_rate_attack_prediction_data_denormalized.patient ON heart_rate_attack_prediction_data_denormalized.patient_health.patient_id = heart_rate_attack_prediction_data_denormalized.patient.patient_id;
+
+
+
+
+
+
+----SQL query for 3rd business-relevant question 3: Can we identify patients with a high risk of heart attack based on their health indicators such as stress level, cholesterol, and heart rate ?
+
+SELECT *
+FROM (
+    SELECT 
+        patient_id,
+        heart_rate,
+        stress_level,
+        cholesterol,
+        risk_level,
+        ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY heart_history_date DESC) AS record_count
+    FROM 
+        heart_rate_attack_prediction_data_denormalized.patient_health
+    JOIN 
+        heart_rate_attack_prediction_data_denormalized.heart_attack_risk ON heart_rate_attack_prediction_data_denormalized.patient_health.heart_attack_risk_id = heart_rate_attack_prediction_data_denormalized.heart_attack_risk.heart_attack_risk_id
+    WHERE 
+        risk_level = TRUE
+) AS sub
+WHERE 
+    record_count = 1;
